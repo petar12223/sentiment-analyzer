@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analyzer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            color: #fff;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 32px;
+            font-size: 0.95rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #ccc;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 1rem;
+            resize: vertical;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #7c5cfc;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            padding: 10px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        select:focus { outline: none; border-color: #7c5cfc; }
+
+        button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7c5cfc, #5a3fd6);
+            color: #fff;
+            flex: 1;
+        }
+
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124, 92, 252, 0.4); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ccc;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
+
+        .result {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+        }
+
+        .sentiment-positive { background: rgba(72, 199, 142, 0.2); color: #48c78e; border: 1px solid rgba(72, 199, 142, 0.3); }
+        .sentiment-negative { background: rgba(241, 70, 104, 0.2); color: #f14668; border: 1px solid rgba(241, 70, 104, 0.3); }
+        .sentiment-neutral  { background: rgba(255, 221, 87, 0.2); color: #ffdd57; border: 1px solid rgba(255, 221, 87, 0.3); }
+
+        .confidence-bar-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            height: 28px;
+            overflow: hidden;
+            position: relative;
+            margin-top: 8px;
+        }
+
+        .confidence-bar {
+            height: 100%;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            padding-left: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: width 0.6s ease;
+        }
+
+        .bar-positive { background: linear-gradient(90deg, #48c78e, #3ead7a); }
+        .bar-negative { background: linear-gradient(90deg, #f14668, #d63352); }
+        .bar-neutral  { background: linear-gradient(90deg, #ffdd57, #e6c84e); color: #333; }
+
+        .result-text {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-style: italic;
+            margin-bottom: 16px;
+            border-left: 3px solid #7c5cfc;
+            color: #bbb;
+            word-break: break-word;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .model-card {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .model-card h4 { margin-bottom: 10px; color: #aaa; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+
+        .error-msg {
+            display: none;
+            background: rgba(241, 70, 104, 0.15);
+            border: 1px solid rgba(241, 70, 104, 0.3);
+            color: #f14668;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-top: 16px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 500px) {
+            .comparison-grid { grid-template-columns: 1fr; }
+            .controls { flex-direction: column; }
+            .btn-primary { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sentiment Analyzer</h1>
+        <p class="subtitle">Analyze the sentiment of English and Croatian text using AI models</p>
+
+        <div class="card">
+            <label for="textInput">Enter text to analyze</label>
+            <textarea id="textInput" placeholder="Type or paste your text here..."></textarea>
+
+            <div class="controls">
+                <select id="modelSelect">
+                    <option value="vader">VADER (English)</option>
+                    <option value="textblob">TextBlob (English)</option>
+                    <option value="multilingual">Multilingual (HR/EN)</option>
+                </select>
+                <button class="btn-primary" id="analyzeBtn" onclick="analyzeText()">Analyze Sentiment</button>
+                <button class="btn-secondary" onclick="compareModels()">Compare Models</button>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+        </div>
+
+        <!-- Single result -->
+        <div class="card result" id="singleResult">
+            <div class="result-text" id="resultText"></div>
+            <div id="sentimentBadge"></div>
+            <label>Confidence</label>
+            <div class="confidence-bar-container">
+                <div class="confidence-bar" id="confidenceBar"></div>
+            </div>
+        </div>
+
+        <!-- Comparison result -->
+        <div class="card result" id="comparisonResult">
+            <div class="result-text" id="compResultText"></div>
+            <div class="comparison-grid">
+                <div class="model-card">
+                    <h4>VADER</h4>
+                    <div id="vaderBadge"></div>
+                    <div class="confidence-bar-container" style="margin-top:8px">
+                        <div class="confidence-bar" id="vaderBar"></div>
+                    </div>
+                </div>
+                <div class="model-card">
+                    <h4>TextBlob</h4>
+                    <div id="textblobBadge"></div>
+                    <div class="confidence-bar-container" style="margin-top:8px">
+                        <div class="confidence-bar" id="textblobBar"></div>
+                    </div>
+                </div>
+                <div class="model-card" style="grid-column: 1 / -1">
+                    <h4>Multilingual (XLM-RoBERTa)</h4>
+                    <div id="multilingualBadge"></div>
+                    <div class="confidence-bar-container" style="margin-top:8px">
+                        <div class="confidence-bar" id="multilingualBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = window.location.origin;
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg;
+            el.style.display = 'block';
+            document.getElementById('singleResult').style.display = 'none';
+            document.getElementById('comparisonResult').style.display = 'none';
+        }
+
+        function hideError() {
+            document.getElementById('errorMsg').style.display = 'none';
+        }
+
+        function makeBadge(sentiment) {
+            return `<span class="sentiment-badge sentiment-${sentiment}">${sentiment}</span>`;
+        }
+
+        function makeBar(sentiment, confidence) {
+            const pct = Math.round(confidence * 100);
+            return `<div class="confidence-bar bar-${sentiment}" style="width:${pct}%">${pct}%</div>`;
+        }
+
+        async function analyzeText() {
+            hideError();
+            const text = document.getElementById('textInput').value;
+            const model = document.getElementById('modelSelect').value;
+            const btn = document.getElementById('analyzeBtn');
+
+            if (!text.trim()) { showError('Text cannot be empty'); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+
+            try {
+                const res = await fetch(`${API}/analyze?model=${model}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text }),
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showError(data.error || 'An error occurred');
+                    return;
+                }
+
+                document.getElementById('comparisonResult').style.display = 'none';
+                const result = document.getElementById('singleResult');
+                document.getElementById('resultText').textContent = `"${data.text}"`;
+                document.getElementById('sentimentBadge').innerHTML = makeBadge(data.sentiment);
+                document.querySelector('#singleResult .confidence-bar-container').innerHTML =
+                    makeBar(data.sentiment, data.confidence);
+
+                result.style.display = 'block';
+            } catch (e) {
+                showError('Failed to connect to the API');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Analyze Sentiment';
+            }
+        }
+
+        async function compareModels() {
+            hideError();
+            const text = document.getElementById('textInput').value;
+
+            if (!text.trim()) { showError('Text cannot be empty'); return; }
+
+            try {
+                const res = await fetch(`${API}/analyze/compare`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text }),
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showError(data.error || 'An error occurred');
+                    return;
+                }
+
+                document.getElementById('singleResult').style.display = 'none';
+                document.getElementById('compResultText').textContent = `"${data.text}"`;
+                document.getElementById('vaderBadge').innerHTML = makeBadge(data.vader.sentiment);
+                document.getElementById('vaderBadge').closest('.model-card').querySelector('.confidence-bar-container').innerHTML =
+                    makeBar(data.vader.sentiment, data.vader.confidence);
+                document.getElementById('textblobBadge').innerHTML = makeBadge(data.textblob.sentiment);
+                document.getElementById('textblobBadge').closest('.model-card').querySelector('.confidence-bar-container').innerHTML =
+                    makeBar(data.textblob.sentiment, data.textblob.confidence);
+                document.getElementById('multilingualBadge').innerHTML = makeBadge(data.multilingual.sentiment);
+                document.getElementById('multilingualBadge').closest('.model-card').querySelector('.confidence-bar-container').innerHTML =
+                    makeBar(data.multilingual.sentiment, data.multilingual.confidence);
+
+                document.getElementById('comparisonResult').style.display = 'block';
+            } catch (e) {
+                showError('Failed to connect to the API');
+            }
+        }
+
+        // Allow Ctrl+Enter to submit
+        document.getElementById('textInput').addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') analyzeText();
+        });
+    </script>
+</body>
+</html>
